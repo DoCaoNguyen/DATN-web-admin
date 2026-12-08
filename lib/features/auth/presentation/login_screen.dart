@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../data/auth_api_service.dart';
 import '../models/admin_session_model.dart';
@@ -11,11 +12,13 @@ enum AlertBannerType { none, error, success }
 class LoginScreen extends StatefulWidget {
   final void Function(AdminSessionModel session) onLoginSuccess;
   final String? environmentLabel;
+  final AuthApiService? authApiService;
 
   const LoginScreen({
     super.key,
     required this.onLoginSuccess,
     this.environmentLabel,
+    this.authApiService,
   });
 
   @override
@@ -29,13 +32,19 @@ class _LoginScreenState extends State<LoginScreen> {
   final FocusNode _emailFocus = FocusNode();
   final FocusNode _passwordFocus = FocusNode();
 
-  final AuthApiService _authService = AuthApiService();
+  late final AuthApiService _authService;
 
   bool _isLoading = false;
   String? _emailError;
   String? _passwordError;
   AlertBannerType _bannerType = AlertBannerType.none;
   String? _bannerMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = widget.authApiService ?? AuthApiService();
+  }
 
   @override
   void dispose() {
@@ -142,49 +151,52 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          // 1. Top Security / Environment Header
-          _buildSecurityHeader(),
+    return Theme(
+      data: AppTheme.lightTheme,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            // 1. Top Security / Environment Header
+            _buildSecurityHeader(),
 
-          // 2. Main Centered Login Container
-          Expanded(
-            child: Center(
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 24,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppDimensions.dialogWidth,
+            // 2. Main Centered Login Container
+            Expanded(
+              child: Center(
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(
+                    context,
+                  ).copyWith(scrollbars: false),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 24,
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Header & Brand Logo
-                        _buildBrandHeader(),
-                        const SizedBox(height: 28),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppDimensions.dialogWidth,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Header & Brand Logo
+                          _buildBrandHeader(),
+                          const SizedBox(height: 28),
 
-                        // Login Card Form
-                        _buildLoginCard(),
-                      ],
+                          // Login Card Form
+                          _buildLoginCard(),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
 
-          // 3. Global Footer
-          _buildFooter(),
-        ],
+            // 3. Global Footer
+            _buildFooter(),
+          ],
+        ),
       ),
     );
   }
@@ -297,7 +309,9 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Text(
                   'E-Wallet Admin',
-                  style: AppTypography.headlineMedium().copyWith(
+                  style: AppTypography.headlineMedium(
+                    color: AppColors.textPrimary,
+                  ).copyWith(
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                   ),
@@ -315,7 +329,9 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         Text(
           'Đăng nhập quản trị',
-          style: AppTypography.headlineLarge().copyWith(
+          style: AppTypography.headlineLarge(
+            color: AppColors.textPrimary,
+          ).copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
           ),
@@ -363,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen> {
             focusNode: _emailFocus,
             keyboardType: TextInputType.emailAddress,
             enabled: !_isLoading,
-            style: AppTypography.bodyMedium(),
+            style: AppTypography.bodyMedium(color: AppColors.textPrimary),
             decoration: _inputDecoration(
               hintText: 'email@ewallet.com',
               hasError: _emailError != null,
@@ -385,7 +401,7 @@ class _LoginScreenState extends State<LoginScreen> {
             focusNode: _passwordFocus,
             obscureText: true,
             enabled: !_isLoading,
-            style: AppTypography.bodyMedium(),
+            style: AppTypography.bodyMedium(color: AppColors.textPrimary),
             decoration: _inputDecoration(
               hintText: 'Nhập mật khẩu',
               hasError: _passwordError != null,

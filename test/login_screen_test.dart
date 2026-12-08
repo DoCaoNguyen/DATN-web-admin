@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:web_admin/core/theme/app_colors.dart';
 import 'package:web_admin/core/theme/app_theme.dart';
 import 'package:web_admin/features/auth/presentation/login_screen.dart';
 
@@ -115,5 +116,48 @@ void main() {
 
       expect(find.text('Định dạng email không hợp lệ'), findsWidgets);
     });
+
+    testWidgets(
+      'LoginScreen giữ nguyên Light Mode và màu chữ tối trên nền sáng ngay cả khi mount dưới AppTheme.darkTheme',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ThemeMode.dark,
+            home: LoginScreen(onLoginSuccess: (_) {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scaffoldFinder = find.descendant(
+          of: find.byType(LoginScreen),
+          matching: find.byType(Scaffold),
+        );
+        final scaffoldContext = tester.element(scaffoldFinder);
+        expect(Theme.of(scaffoldContext).brightness, Brightness.light);
+
+        final scaffold = tester.widget<Scaffold>(scaffoldFinder);
+        expect(scaffold.backgroundColor, AppColors.background);
+
+        final brandText = tester.widget<Text>(find.text('E-Wallet Admin'));
+        expect(brandText.style?.color, AppColors.textPrimary);
+
+        final titleText = tester.widget<Text>(find.text('Đăng nhập quản trị'));
+        expect(titleText.style?.color, AppColors.textPrimary);
+
+        final textFields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+        expect(textFields, hasLength(2));
+        for (final field in textFields) {
+          expect(field.style?.color, AppColors.textPrimary);
+          expect(field.decoration?.fillColor, Colors.white);
+        }
+      },
+    );
   });
 }

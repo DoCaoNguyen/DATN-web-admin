@@ -618,13 +618,18 @@ class _WebAdminAppState extends State<WebAdminApp> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isShowingLogin =
+        !_isCheckingAuth && !_authRecoveryError && !_isAuthenticated;
+    final ThemeMode effectiveThemeMode =
+        isShowingLogin ? ThemeMode.light : _themeController.value;
+
     return MaterialApp(
       title: 'E-Wallet Web Admin',
       scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: _themeController.value,
+      themeMode: effectiveThemeMode,
       home: _isCheckingAuth
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _authRecoveryError
@@ -694,6 +699,7 @@ class _WebAdminAppState extends State<WebAdminApp> {
               child: _buildBody(),
             )
           : LoginScreen(
+              authApiService: _authApiService,
               onLoginSuccess: (session) async {
                 _setDefaultTokens(session.accessToken);
                 await withAdminRefreshLock(
