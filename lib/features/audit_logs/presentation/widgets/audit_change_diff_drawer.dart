@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../models/audit_logs_models.dart';
+import 'audit_change_diff_formatter.dart';
 
 Future<void> showAuditChangeDiffDrawer(
   BuildContext context, {
@@ -40,133 +40,15 @@ class AuditChangeDiffDrawer extends StatelessWidget {
 
   const AuditChangeDiffDrawer({super.key, required this.item});
 
-  static const Set<String> _hiddenKeys = {
-    'password_hash',
-    'pin_hash',
-    'secret_key',
-    'totp_secret',
-    'refresh_token',
-  };
-
-  static const Map<String, String> _fieldLabels = {
-    'status': 'Trạng thái',
-    'full_name': 'Họ và tên',
-    'email': 'Email',
-    'phone': 'Số điện thoại',
-    'role': 'Vai trò',
-    'credit_limit': 'Hạn mức tín dụng',
-    'default_credit_limit': 'Hạn mức mặc định',
-    'used_amount': 'Dư nợ đang dùng',
-    'lock_reason': 'Lý do khóa',
-    'billing_day': 'Ngày chốt sao kê',
-    'due_day': 'Ngày đến hạn',
-    'due_date': 'Ngày đến hạn',
-    'min_account_days': 'Tuổi tài khoản tối thiểu',
-    'monthly_service_fee': 'Phí dịch vụ hàng tháng',
-    'free_service_fee_tx_count': 'Số giao dịch miễn phí dịch vụ',
-    'late_fee_tier1_bps': 'Phí chậm trả bậc 1 (bps)',
-    'late_fee_tier2_bps': 'Phí chậm trả bậc 2 (bps)',
-    'late_fee_tier3_bps': 'Phí chậm trả bậc 3 (bps)',
-    'late_fee_tier4_bps': 'Phí chậm trả bậc 4 (bps)',
-    'enabled': 'Trạng thái kích hoạt',
-    'rate_bps': 'Tỷ lệ phí giao dịch (bps)',
-    'withdraw_fee_bps': 'Tỷ lệ phí rút tiền (bps)',
-    'dispute_status': 'Trạng thái tra soát',
-    'dispute_type': 'Loại tra soát',
-    'dispute_id': 'Mã hồ sơ tra soát',
-    'transaction_id': 'Mã giao dịch',
-    'amount': 'Số tiền',
-    'key': 'Khóa cấu hình',
-    'call_back_url': 'Đường dẫn Callback',
-    'credentials_revoked': 'Thu hồi khóa tích hợp',
-    'credentials_revision': 'Phiên bản khóa tích hợp',
-    'admin_note': 'Ghi chú quản trị viên',
-  };
-
-  static Map<String, dynamic> _flattenMap(
-    Map<String, dynamic>? source, {
-    String prefix = '',
-    int depth = 0,
-  }) {
-    final result = <String, dynamic>{};
-    if (source == null) return result;
-    for (final entry in source.entries) {
-      final rawKey = entry.key.toString();
-      if (_hiddenKeys.contains(rawKey.toLowerCase())) continue;
-      if (rawKey == 'diff' && depth == 0) continue;
-      final fullKey = prefix.isEmpty ? rawKey : '$prefix.$rawKey';
-      final value = entry.value;
-      if (value is Map && depth < 2) {
-        final nested = Map<String, dynamic>.from(value);
-        if (nested.isEmpty) {
-          result[fullKey] = '{}';
-        } else {
-          result.addAll(_flattenMap(nested, prefix: fullKey, depth: depth + 1));
-        }
-      } else {
-        result[fullKey] = value;
-      }
-    }
-    return result;
-  }
-
-  static String _labelForKey(String fullKey) {
-    final parts = fullKey.split('.');
-    final last = parts.last;
-    if (_fieldLabels.containsKey(last)) {
-      return _fieldLabels[last]!;
-    }
-    return fullKey;
-  }
-
-  static String _formatValue(dynamic value) {
-    if (value == null) return '—';
-    if (value is bool) return value ? 'Bật' : 'Tắt';
-    if (value is num) return value.toString();
-    if (value is List || value is Map) {
-      try {
-        return jsonEncode(value);
-      } catch (_) {
-        return value.toString();
-      }
-    }
-    final text = value.toString().trim();
-    return text.isEmpty ? '—' : text;
-  }
-
-  List<_DiffRowData> _buildDiffRows() {
-    final oldFlat = _flattenMap(item.oldValues);
-    final newFlat = _flattenMap(item.newValues);
-    final allKeys = <String>{...oldFlat.keys, ...newFlat.keys}.toList()
-      ..sort();
-
-    final rows = <_DiffRowData>[];
-    for (final key in allKeys) {
-      final oldFormatted = _formatValue(oldFlat[key]);
-      final newFormatted = _formatValue(newFlat[key]);
-      rows.add(
-        _DiffRowData(
-          fieldKey: key,
-          fieldLabel: _labelForKey(key),
-          oldValue: oldFormatted,
-          newValue: newFormatted,
-          changed: oldFormatted != newFormatted,
-        ),
-      );
-    }
-    // Đưa các dòng có thay đổi lên đầu để quản trị viên quan sát nhanh
-    rows.sort((a, b) {
-      if (a.changed == b.changed) return a.fieldKey.compareTo(b.fieldKey);
-      return a.changed ? -1 : 1;
-    });
-    return rows;
-  }
-
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final drawerWidth = screenWidth < 680 ? screenWidth * 0.94 : 620.0;
-    final diffRows = _buildDiffRows();
+    final drawerWidth = screenWidth < 720 ? screenWidth * 0.94 : 660.0;
+    final diffRows = AuditChangeDiffFormatter.buildDiffRows(item);
+    final changedCount = diffRows.where((r) => r.changed).length;
+    final targetDisplay = item.target.displaySublabel.isNotEmpty
+        ? '${item.target.displayLabel} (${item.target.displaySublabel})'
+        : item.target.displayLabel;
 
     return Container(
       width: drawerWidth,
@@ -203,7 +85,7 @@ class AuditChangeDiffDrawer extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        item.actionLabel,
+                        item.displayActionLabel,
                         style: AppTypography.titleMedium(
                           color: AppColors.getTextPrimary(context),
                         ),
@@ -279,9 +161,7 @@ class AuditChangeDiffDrawer extends StatelessWidget {
                         ),
                         _MetaRow(
                           label: 'Đối tượng tác động',
-                          value: item.target.sublabel.isNotEmpty
-                              ? '${item.target.label} (${item.target.sublabel})'
-                              : item.target.label,
+                          value: targetDisplay,
                         ),
                         const SizedBox(height: 6),
                         Container(
@@ -318,11 +198,37 @@ class AuditChangeDiffDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text(
-                    'ĐỐI CHIẾU GIÁ TRỊ CŨ → GIÁ TRỊ MỚI',
-                    style: AppTypography.labelMedium(
-                      color: AppColors.getTextSecondary(context),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'ĐỐI CHIẾU GIÁ TRỊ CŨ → GIÁ TRỊ MỚI',
+                          style: AppTypography.labelMedium(
+                            color: AppColors.getTextSecondary(context),
+                          ),
+                        ),
+                      ),
+                      if (changedCount > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.getWarningBg(context),
+                            borderRadius: AppDimensions.borderRadiusSm,
+                            border: Border.all(
+                              color: AppColors.getWarningBorder(context),
+                            ),
+                          ),
+                          child: Text(
+                            '$changedCount mục thay đổi',
+                            style: AppTypography.labelSmall(
+                              color: AppColors.getWarningText(context),
+                            ).copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   if (diffRows.isEmpty)
@@ -360,7 +266,7 @@ class AuditChangeDiffDrawer extends StatelessWidget {
                             child: Row(
                               children: [
                                 Expanded(
-                                  flex: 3,
+                                  flex: 4,
                                   child: Text(
                                     'TRƯỜNG THÔNG TIN',
                                     style: AppTypography.labelSmall(
@@ -369,7 +275,7 @@ class AuditChangeDiffDrawer extends StatelessWidget {
                                     ).copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   flex: 3,
                                   child: Text(
@@ -380,7 +286,7 @@ class AuditChangeDiffDrawer extends StatelessWidget {
                                     ).copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   flex: 3,
                                   child: Text(
@@ -412,27 +318,28 @@ class AuditChangeDiffDrawer extends StatelessWidget {
   }
 }
 
-class _DiffRowData {
-  final String fieldKey;
-  final String fieldLabel;
-  final String oldValue;
-  final String newValue;
-  final bool changed;
-
-  const _DiffRowData({
-    required this.fieldKey,
-    required this.fieldLabel,
-    required this.oldValue,
-    required this.newValue,
-    required this.changed,
-  });
-}
-
 class _DiffRowWidget extends StatelessWidget {
-  final _DiffRowData row;
+  final AuditDiffRowData row;
   final bool isLast;
 
   const _DiffRowWidget({required this.row, required this.isLast});
+
+  TextStyle _valueStyle({
+    required Color color,
+    required FontWeight fontWeight,
+  }) {
+    if (row.isMonoValue) {
+      return AppTypography.monoCode(
+        color: color,
+        fontSize: 12,
+      ).copyWith(fontWeight: fontWeight);
+    }
+    return AppTypography.bodySmall(color: color).copyWith(
+      fontSize: 12.5,
+      fontWeight: fontWeight,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -452,7 +359,7 @@ class _DiffRowWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            flex: 3,
+            flex: 4,
             child: Text(
               row.fieldLabel,
               style: AppTypography.bodySmall(
@@ -462,30 +369,28 @@ class _DiffRowWidget extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             flex: 3,
             child: SelectableText(
               row.oldValue,
-              style: AppTypography.monoCode(
+              style: _valueStyle(
                 color: row.changed
                     ? AppColors.getDangerText(context)
                     : AppColors.getTextSecondary(context),
-                fontSize: 12,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             flex: 3,
             child: SelectableText(
               row.newValue,
-              style: AppTypography.monoCode(
+              style: _valueStyle(
                 color: row.changed
                     ? AppColors.getSuccessText(context)
                     : AppColors.getTextPrimary(context),
-                fontSize: 12,
-              ).copyWith(
                 fontWeight: row.changed ? FontWeight.w700 : FontWeight.w500,
               ),
             ),

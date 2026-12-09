@@ -4,8 +4,8 @@ class ApiConstants {
   /// Base URL của Backend API (mặc định localhost:5000)
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:5000/api/v2',
-    //defaultValue: 'https://orectic-noctilucent-ronan.ngrok-free.dev/api/v2',
+    //defaultValue: 'http://localhost:5000/api/v2',
+    defaultValue: 'https://orectic-noctilucent-ronan.ngrok-free.dev/api/v2',
     //defaultValue: 'https://ambition-shrouded-filtrate.ngrok-free.dev/api/v2',
   );
 

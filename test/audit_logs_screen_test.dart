@@ -9,8 +9,10 @@ import 'package:web_admin/core/theme/app_theme.dart';
 import 'package:web_admin/core/widgets/app_date_range_picker.dart';
 import 'package:web_admin/core/widgets/app_shimmer_loading.dart';
 import 'package:web_admin/features/audit_logs/data/audit_logs_api_service.dart';
+import 'package:web_admin/features/audit_logs/models/audit_logs_models.dart';
 import 'package:web_admin/features/audit_logs/presentation/audit_logs_screen.dart';
 import 'package:web_admin/features/audit_logs/presentation/widgets/audit_change_diff_drawer.dart';
+import 'package:web_admin/features/audit_logs/presentation/widgets/audit_change_diff_formatter.dart';
 
 class _FakeAuditBackend {
   int actorsCalls = 0;
@@ -347,17 +349,27 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: drawerFinder, matching: find.text('Ngày đến hạn')),
+      find.descendant(
+        of: drawerFinder,
+        matching: find.text('Ngày đến hạn thanh toán'),
+      ),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: drawerFinder, matching: find.text('5')),
+      find.descendant(
+        of: drawerFinder,
+        matching: find.text('Ngày 5 hằng tháng'),
+      ),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: drawerFinder, matching: find.text('8')),
+      find.descendant(
+        of: drawerFinder,
+        matching: find.text('Ngày 8 hằng tháng'),
+      ),
       findsOneWidget,
     );
+    expect(find.textContaining('POSTPAID_CONFIG'), findsNothing);
   });
 
   testWidgets('Empty state renders reset button when no action logs match', (tester) async {
@@ -672,4 +684,488 @@ void main() {
     expect(find.text('Kết quả lọc mới'), findsOneWidget);
     expect(find.text('Thao tác #3'), findsNothing);
   });
+
+  testWidgets(
+    'AuditChangeDiffDrawer renders pure Vietnamese for SYSTEM_FEE_CONFIG_UPDATED without technical keys or raw JSON',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final item = AuditChangeLogItem.fromJson({
+        'id': 'chg-fee-1',
+        'action': 'SYSTEM_FEE_CONFIG_UPDATED',
+        'action_label': 'Cập nhật biểu phí mặc định',
+        'action_group': 'CONFIG',
+        'action_group_label': 'Cấu hình & Biểu phí',
+        'reason': 'Điều chỉnh phí chuyển tiền đối tác lên 0.5%',
+        'old_values': {
+          'key': 'MERCHANT_FEE_CONFIG',
+          'actor': 'admin:683c1782-58fa-4baa-bd34-605b6a947344',
+          'config': {
+            'rate_bps': 100,
+            'min_fee': 200,
+            'max_fee': null,
+            'free_threshold_amount': 0,
+            'transfer_fee_bps': 0,
+            'transfer_min_fee': 0,
+            'transfer_max_fee': null,
+            'withdraw_fee_bps': 50,
+            'withdraw_free_quota_per_month': 50000000,
+            'tiers': [
+              {'rate_bps': 100, 'from_amount': 0, 'rate_percent': 1},
+              {'rate_bps': 80, 'from_amount': 50000000, 'rate_percent': 0.8},
+              {'rate_bps': 60, 'from_amount': 200000000, 'rate_percent': 0.6},
+              {'rate_bps': 40, 'from_amount': 500000000, 'rate_percent': 0.4},
+            ],
+          },
+        },
+        'new_values': {
+          'key': 'MERCHANT_FEE_CONFIG',
+          'actor': 'admin:683c1782-58fa-4baa-bd34-605b6a947344',
+          'config': {
+            'rate_bps': 100,
+            'min_fee': 200,
+            'max_fee': null,
+            'free_threshold_amount': 0,
+            'transfer_fee_bps': 50,
+            'transfer_min_fee': 0,
+            'transfer_max_fee': null,
+            'withdraw_fee_bps': 50,
+            'withdraw_free_quota_per_month': 50000000,
+            'tiers': [
+              {'rate_bps': 100, 'from_amount': 0, 'rate_percent': 1},
+              {'rate_bps': 80, 'from_amount': 50000000, 'rate_percent': 0.8},
+              {'rate_bps': 60, 'from_amount': 200000000, 'rate_percent': 0.6},
+              {'rate_bps': 40, 'from_amount': 500000000, 'rate_percent': 0.4},
+            ],
+          },
+        },
+        'admin': {
+          'id': '683c1782-58fa-4baa-bd34-605b6a947344',
+          'name': 'Nguyễn Quản Trị',
+          'email': 'admin1@lumapay.vn',
+        },
+        'target': {
+          'type': 'CONFIG',
+          'id': 'MERCHANT_FEE_CONFIG',
+          'label': 'Biểu phí Merchant mặc định',
+          'sublabel': 'MERCHANT_FEE_CONFIG',
+        },
+        'created_at': '2026-12-09T03:00:00.000Z',
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: AuditChangeDiffDrawer(item: item)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Vietnamese labels and formatted values are shown cleanly
+      expect(find.text('Biểu phí Merchant mặc định'), findsOneWidget);
+      expect(find.text('1 mục thay đổi'), findsOneWidget);
+      expect(find.text('Tỷ lệ phí chuyển tiền'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('0.5%'), findsWidgets);
+      expect(find.text('Hình thức tính phí'), findsOneWidget);
+      expect(find.text('Theo bậc thang'), findsNWidgets(2));
+      expect(find.text('Biểu phí bậc 1'), findsOneWidget);
+      expect(find.text('Từ 0 đ: 1%'), findsNWidgets(2));
+      expect(find.text('Biểu phí bậc 2'), findsOneWidget);
+      expect(find.text('Từ 50.000.000 đ: 0.8%'), findsNWidgets(2));
+      expect(find.text('Phí giao dịch tối thiểu'), findsOneWidget);
+      expect(find.text('200 đ'), findsNWidgets(2));
+      expect(find.text('Phí giao dịch tối đa'), findsOneWidget);
+      expect(find.text('Không giới hạn'), findsWidgets);
+      expect(find.text('Ngưỡng miễn phí giao dịch'), findsOneWidget);
+      expect(find.text('Không áp dụng'), findsNWidgets(2));
+      expect(find.text('Tỷ lệ phí rút tiền'), findsOneWidget);
+      expect(find.text('Hạn mức rút miễn phí / tháng'), findsOneWidget);
+      expect(find.text('50.000.000 đ/tháng'), findsNWidgets(2));
+
+      // No technical keys, UUID actors, raw JSON, or bps jargon leak into UI
+      expect(find.textContaining('config.'), findsNothing);
+      expect(find.textContaining('actor'), findsNothing);
+      expect(find.textContaining('admin:683c1782'), findsNothing);
+      expect(find.textContaining('rate_bps'), findsNothing);
+      expect(find.textContaining('from_amount'), findsNothing);
+      expect(find.textContaining('(bps)'), findsNothing);
+      expect(find.textContaining('MERCHANT_FEE_CONFIG'), findsNothing);
+      expect(find.textContaining('[{"'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'AuditChangeDiffFormatter handles switching between tiered and flat fee modes cleanly',
+    () {
+      final item = AuditChangeLogItem.fromJson({
+        'id': 'chg-fee-mode',
+        'action': 'SYSTEM_FEE_CONFIG_UPDATED',
+        'action_label': 'Cập nhật biểu phí mặc định',
+        'action_group': 'CONFIG',
+        'action_group_label': 'Cấu hình & Biểu phí',
+        'reason': 'Chuyển từ biểu phí bậc thang sang biểu phí phẳng',
+        'old_values': {
+          'key': 'USER_FEE_CONFIG',
+          'actor': 'admin:abc',
+          'config': {
+            'rate_bps': 100,
+            'tiers': [
+              {'from_amount': 0, 'rate_bps': 100},
+              {'from_amount': 50000000, 'rate_bps': 80},
+            ],
+            'min_fee': 0,
+            'max_fee': 50000,
+            'free_threshold_amount': 100000,
+            'transfer_fee_bps': 0,
+            'transfer_min_fee': 0,
+            'transfer_max_fee': null,
+            'withdraw_fee_bps': 50,
+            'withdraw_free_quota_per_month': 0,
+          },
+        },
+        'new_values': {
+          'key': 'USER_FEE_CONFIG',
+          'actor': 'admin:abc',
+          'config': {
+            'rate_bps': 125,
+            'tiers': [],
+            'min_fee': 0,
+            'max_fee': 50000,
+            'free_threshold_amount': 100000,
+            'transfer_fee_bps': 0,
+            'transfer_min_fee': 0,
+            'transfer_max_fee': null,
+            'withdraw_fee_bps': 50,
+            'withdraw_free_quota_per_month': 0,
+          },
+        },
+        'admin': {
+          'id': 'adm-1',
+          'name': 'Admin',
+          'email': 'admin@lumapay.vn',
+        },
+        'target': {
+          'type': 'CONFIG',
+          'id': 'USER_FEE_CONFIG',
+          'label': 'Biểu phí người dùng mặc định',
+          'sublabel': 'USER_FEE_CONFIG',
+        },
+        'created_at': '2026-12-09T03:00:00.000Z',
+      });
+
+      final rows = AuditChangeDiffFormatter.buildDiffRows(item);
+      final byKey = {for (final r in rows) r.fieldKey: r};
+
+      // Changed rows come first
+      expect(rows.first.changed, isTrue);
+      expect(byKey['fee_mode']?.fieldLabel, 'Hình thức tính phí');
+      expect(byKey['fee_mode']?.oldValue, 'Theo bậc thang');
+      expect(byKey['fee_mode']?.newValue, 'Phí phẳng');
+      expect(byKey['fee_mode']?.changed, isTrue);
+
+      expect(byKey['tiers.0']?.oldValue, 'Từ 0 đ: 1%');
+      expect(byKey['tiers.0']?.newValue, '—');
+      expect(byKey['tiers.1']?.oldValue, 'Từ 50.000.000 đ: 0.8%');
+      expect(byKey['tiers.1']?.newValue, '—');
+
+      expect(byKey['rate_bps']?.fieldLabel, 'Tỷ lệ phí phẳng');
+      expect(byKey['rate_bps']?.oldValue, 'Theo bậc thang');
+      expect(byKey['rate_bps']?.newValue, '1.25%');
+
+      expect(byKey['max_fee']?.oldValue, '50.000 đ');
+      expect(byKey['free_threshold_amount']?.oldValue, 'Miễn phí dưới 100.000 đ');
+      expect(byKey['withdraw_free_quota_per_month']?.oldValue, 'Thu phí toàn bộ');
+      expect(byKey.containsKey('actor'), isFalse);
+      expect(byKey.containsKey('key'), isFalse);
+    },
+  );
+
+  testWidgets(
+    'AuditChangeDiffDrawer renders pure Vietnamese for ADMIN_OP_REVERSAL and pairs balance_before -> balance_after',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final item = AuditChangeLogItem.fromJson({
+        'id': 'chg-rev-1',
+        'action': 'ADMIN_OP_REVERSAL',
+        'action_label': 'Hoàn tiền thanh toán Merchant',
+        'action_group': 'TRANSACTION',
+        'action_group_label': 'Giao dịch & Tra soát',
+        'reason': 'Hoàn tiền do lỗi thanh toán đơn hàng',
+        'old_values': {'balance_before': 405209874},
+        'new_values': {
+          'amount': 100000,
+          'balance_after': 405109874,
+          'credited_to_main_wallet': 100000,
+          'credited_to_postpaid': 0,
+          'destination_user_id': '019f4b7a-1ef3-736c-ba4e-077b9ce03b59',
+          'excess_transaction_id': '100025893407',
+          'original_funding_source': 'POSTPAID',
+          'original_transaction_id': '100025893389',
+          'postpaid_status': 'FROZEN',
+          'reversal_type': 'FULL',
+          'transaction_id': '100025893407',
+          'dispute_id': null,
+        },
+        'admin': {
+          'id': 'adm-1',
+          'name': 'Nguyễn Quản Trị',
+          'email': 'admin@lumapay.vn',
+        },
+        'target': {
+          'type': 'TRANSACTION',
+          'id': '100025893407',
+          'label': 'Giao dịch #100025893407',
+          'sublabel': 'Cửa hàng A • 0901234567',
+        },
+        'created_at': '2026-12-09T03:00:00.000Z',
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: AuditChangeDiffDrawer(item: item)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Paired balance row + pure Vietnamese labels & values
+      expect(find.text('Số dư ví đối tác'), findsOneWidget);
+      expect(find.text('405.209.874 đ'), findsOneWidget);
+      expect(find.text('405.109.874 đ'), findsOneWidget);
+      expect(find.text('Số tiền hoàn'), findsOneWidget);
+      expect(find.text('100.000 đ'), findsNWidgets(2));
+      expect(find.text('Hoàn về ví chính'), findsOneWidget);
+      expect(find.text('Hoàn về Ví trả sau'), findsOneWidget);
+      expect(find.text('0 đ'), findsOneWidget);
+      expect(find.text('Nguồn tiền thanh toán gốc'), findsOneWidget);
+      expect(find.text('Ví trả sau'), findsOneWidget);
+      expect(find.text('Trạng thái Ví trả sau'), findsOneWidget);
+      expect(find.text('Đang tạm khóa'), findsOneWidget);
+      expect(find.text('Hình thức hoàn tiền'), findsOneWidget);
+      expect(find.text('Hoàn tiền toàn bộ'), findsOneWidget);
+      expect(find.text('Mã giao dịch hoàn tiền'), findsOneWidget);
+      expect(find.text('Mã giao dịch gốc'), findsOneWidget);
+
+      // Zero raw technical keys or enums
+      for (final raw in const [
+        'balance_before',
+        'balance_after',
+        'credited_to_main_wallet',
+        'credited_to_postpaid',
+        'original_funding_source',
+        'postpaid_status',
+        'reversal_type',
+        'POSTPAID',
+        'FROZEN',
+        'FULL',
+      ]) {
+        expect(find.textContaining(raw), findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'AuditChangeDiffDrawer renders pure Vietnamese for DISPUTE_RESOLVED',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final item = AuditChangeLogItem.fromJson({
+        'id': 'chg-dsp-1',
+        'action': 'DISPUTE_RESOLVED',
+        'action_label': 'Đóng hồ sơ tra soát',
+        'action_group': 'TRANSACTION',
+        'action_group_label': 'Giao dịch & Tra soát',
+        'reason': 'Xử lý lỗi kỹ thuật',
+        'old_values': {'dispute_status': 'OPEN'},
+        'new_values': {
+          'dispute_id': '01a21824-53e5-7335-986c-33555130e439',
+          'dispute_status': 'RESOLVED',
+          'dispute_type': 'STUCK_PENDING',
+          'note': 'Xử lý lỗi kỹ thuật',
+          'resolution_result': 'VALID_TRANSACTION',
+          'transaction_id': '100025893388',
+          'authorization_reference': null,
+        },
+        'admin': {
+          'id': 'adm-1',
+          'name': 'Administrator',
+          'email': 'admin@ewallet.com',
+        },
+        'target': {
+          'type': 'TRANSACTION',
+          'id': '100025893388',
+          'label': 'Giao dịch #100025893388',
+          'sublabel': 'Dương Gian • 0332330072',
+        },
+        'created_at': '2026-11-26T13:57:05.000Z',
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: AuditChangeDiffDrawer(item: item)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Đang mở'), findsOneWidget);
+      expect(find.text('Đã kết luận và đóng'), findsOneWidget);
+      expect(find.text('Giao dịch treo quá hạn'), findsOneWidget);
+      expect(find.text('Giao dịch hợp lệ'), findsOneWidget);
+      expect(find.text('Mã tham chiếu tra soát'), findsOneWidget);
+
+      expect(find.textContaining('STUCK_PENDING'), findsNothing);
+      expect(find.textContaining('VALID_TRANSACTION'), findsNothing);
+      expect(find.textContaining('RESOLVED'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'AuditChangeDiffFormatter translates credentials, admin bank operations, and postpaid unlock records into pure Vietnamese',
+    () {
+      final credItem = AuditChangeLogItem.fromJson({
+        'id': 'chg-cred-1',
+        'action': 'MERCHANT_CREDENTIALS_ISSUED',
+        'action_label': 'Cấp khóa tích hợp lần đầu',
+        'action_group': 'MERCHANT',
+        'action_group_label': 'Merchant',
+        'reason': 'Cấp khóa API cho đối tác mới',
+        'old_values': {
+          'merchant_id': 'm-1',
+          'state': 'UNCONFIGURED',
+          'revision': '0',
+          'api_key_masked': null,
+        },
+        'new_values': {
+          'merchant_id': 'm-1',
+          'state': 'ACTIVE',
+          'revision': '1',
+          'api_key_masked': 'pk_••••9a8b',
+          'cancelled_payments': 2,
+          'failed_webhooks': 0,
+        },
+        'admin': {'id': 'adm-1', 'name': 'Admin', 'email': 'a@b.vn'},
+        'target': {
+          'type': 'MERCHANT',
+          'id': 'm-1',
+          'label': 'Shop A',
+          'sublabel': '0901111222',
+        },
+        'created_at': '2026-12-09T03:00:00.000Z',
+      });
+
+      final credRows = AuditChangeDiffFormatter.buildDiffRows(credItem);
+      final credMap = {for (final r in credRows) r.fieldKey: r};
+      expect(credMap.containsKey('merchant_id'), isFalse);
+      expect(credMap['state']?.fieldLabel, 'Trạng thái khóa tích hợp');
+      expect(credMap['state']?.oldValue, 'Chưa cấu hình');
+      expect(credMap['state']?.newValue, 'Đang hoạt động');
+      expect(credMap['revision']?.oldValue, 'Phiên bản 0');
+      expect(credMap['revision']?.newValue, 'Phiên bản 1');
+      expect(credMap['api_key_masked']?.fieldLabel, 'Khóa tích hợp (đã che)');
+      expect(credMap['cancelled_payments']?.newValue, '2 đơn');
+      expect(credMap['failed_webhooks']?.fieldLabel, 'Thông báo tự động bị hủy');
+      expect(credMap['failed_webhooks']?.newValue, '0 lượt');
+
+      final topupItem = AuditChangeLogItem.fromJson({
+        'id': 'chg-topup-1',
+        'action': 'ADMIN_OP_TOPUP',
+        'action_label': 'Nạp tiền hộ người dùng',
+        'action_group': 'USER',
+        'action_group_label': 'Người dùng',
+        'reason': 'Hỗ trợ nạp tiền',
+        'old_values': {'balance_before': 500000},
+        'new_values': {
+          'balance_after': 1500000,
+          'transaction_id': '1000999',
+          'transaction_type': 'TOPUP',
+          'amount': 1000000,
+          'fee': 0,
+          'linked_bank_account_id': 'bank-uuid-1',
+          'bank_name': 'Vietcombank',
+          'bank_account': '0123456789',
+          'authorization_reference': 'UQ-001',
+          'execution_mode': 'SIMULATED_ADMIN_TOPUP',
+        },
+        'admin': {'id': 'adm-1', 'name': 'Admin', 'email': 'a@b.vn'},
+        'target': {
+          'type': 'USER',
+          'id': 'u-1',
+          'label': 'Nguyễn Văn A',
+          'sublabel': '0901111222',
+        },
+        'created_at': '2026-12-09T03:00:00.000Z',
+      });
+
+      final topupRows = AuditChangeDiffFormatter.buildDiffRows(topupItem);
+      final topupMap = {for (final r in topupRows) r.fieldKey: r};
+      expect(topupMap.containsKey('linked_bank_account_id'), isFalse);
+      expect(topupMap['balance_pair']?.fieldLabel, 'Số dư ví');
+      expect(topupMap['balance_pair']?.oldValue, '500.000 đ');
+      expect(topupMap['balance_pair']?.newValue, '1.500.000 đ');
+      expect(topupMap['transaction_type']?.newValue, 'Nạp tiền');
+      expect(topupMap['fee']?.newValue, '0 đ');
+      expect(
+        topupMap['execution_mode']?.newValue,
+        'Quản trị viên nạp tiền hộ',
+      );
+      expect(topupMap['bank_name']?.fieldLabel, 'Ngân hàng liên kết');
+      expect(topupMap['bank_account']?.fieldLabel, 'Số tài khoản ngân hàng');
+
+      final unfrozenItem = AuditChangeLogItem.fromJson({
+        'id': 'chg-postpaid-unfrozen-1',
+        'action': 'POSTPAID_WALLET_UNFROZEN',
+        'action_label': 'Mở khóa thủ công Ví trả sau',
+        'action_group': 'POSTPAID',
+        'action_group_label': 'Ví trả sau',
+        'reason': 'Duyệt mở khóa Ví trả sau',
+        'old_values': {
+          'status': 'FROZEN',
+          'lock_reason': 'OVERDUE_REPEAT',
+          'overdue_count': 3,
+          'request_status': null,
+          'pending_request_ids': [],
+        },
+        'new_values': {
+          'status': 'ACTIVE',
+          'lock_reason': null,
+          'overdue_count': 3,
+          'request_status': null,
+        },
+        'admin': {'id': 'adm-1', 'name': 'Admin', 'email': 'a@b.vn'},
+        'target': {
+          'type': 'USER',
+          'id': 'u-2',
+          'label': 'Phan Văn Thống',
+          'sublabel': '0855313436',
+        },
+        'created_at': '2026-11-23T13:37:05.000Z',
+      });
+
+      final unfrozenRows = AuditChangeDiffFormatter.buildDiffRows(unfrozenItem);
+      final unfrozenMap = {for (final r in unfrozenRows) r.fieldKey: r};
+      expect(
+        unfrozenMap['pending_request_ids']?.fieldLabel,
+        'Hồ sơ mở khóa chờ duyệt',
+      );
+      expect(unfrozenMap['pending_request_ids']?.oldValue, 'Không có');
+      expect(unfrozenMap['pending_request_ids']?.newValue, 'Không có');
+      expect(unfrozenMap['pending_request_ids']?.changed, isFalse);
+      expect(unfrozenMap['status']?.oldValue, 'Đang tạm khóa');
+      expect(unfrozenMap['status']?.newValue, 'Đang hoạt động');
+      expect(unfrozenMap['lock_reason']?.oldValue, 'Quá hạn lặp lại');
+      expect(unfrozenMap['lock_reason']?.newValue, '—');
+    },
+  );
 }

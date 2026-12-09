@@ -115,6 +115,66 @@ class AuditActionLogItem {
     required this.occurredAt,
   });
 
+  static const Map<String, String> _configTargetLabels = {
+    'POSTPAID_CONFIG': 'Cấu hình Ví trả sau',
+    'MERCHANT_FEE_CONFIG': 'Biểu phí Merchant mặc định',
+    'USER_FEE_CONFIG': 'Biểu phí người dùng mặc định',
+  };
+
+  String? get displayTargetId {
+    final raw = targetId?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    return _configTargetLabels[raw.toUpperCase()] ?? raw;
+  }
+
+  String get displayMethodLabel {
+    switch (method.toUpperCase()) {
+      case 'GET':
+        return 'Truy vấn dữ liệu (GET)';
+      case 'POST':
+        return 'Tạo mới / Thực thi (POST)';
+      case 'PUT':
+        return 'Cập nhật toàn bộ (PUT)';
+      case 'PATCH':
+        return 'Cập nhật một phần (PATCH)';
+      case 'DELETE':
+        return 'Xóa dữ liệu (DELETE)';
+      default:
+        return method;
+    }
+  }
+
+  String get displayStatusCodeLabel {
+    switch (statusCode) {
+      case 200:
+        return '200 — Thành công';
+      case 201:
+        return '201 — Tạo thành công';
+      case 204:
+        return '204 — Thành công';
+      case 400:
+        return '400 — Yêu cầu không hợp lệ';
+      case 401:
+        return '401 — Chưa xác thực';
+      case 403:
+        return '403 — Không có quyền truy cập';
+      case 404:
+        return '404 — Không tìm thấy dữ liệu';
+      case 409:
+        return '409 — Xung đột dữ liệu';
+      case 422:
+        return '422 — Dữ liệu không hợp lệ';
+      case 429:
+        return '429 — Quá nhiều yêu cầu';
+      case 500:
+        return '500 — Lỗi hệ thống';
+      case 503:
+        return '503 — Dịch vụ tạm gián đoạn';
+      default:
+        return '$statusCode';
+    }
+  }
+
   factory AuditActionLogItem.fromJson(Map<String, dynamic> json) {
     final admin = _asMap(json['admin']);
     final outcome = json['outcome']?.toString() ?? 'SUCCESS';
@@ -182,6 +242,34 @@ class AuditChangeTarget {
     );
   }
 
+  static const Map<String, String> _configKeyLabels = {
+    'POSTPAID_CONFIG': 'Cấu hình Ví trả sau',
+    'MERCHANT_FEE_CONFIG': 'Biểu phí Merchant mặc định',
+    'USER_FEE_CONFIG': 'Biểu phí người dùng mặc định',
+  };
+
+  static final RegExp _rawKeyPattern = RegExp(r'^[A-Z0-9_]+$');
+
+  String get displayLabel {
+    final trimmed = label.trim();
+    if (type.toUpperCase() == 'CONFIG') {
+      final mapped = _configKeyLabels[trimmed.toUpperCase()];
+      if (mapped != null) return mapped;
+    }
+    return trimmed.isEmpty ? 'Không xác định' : trimmed;
+  }
+
+  String get displaySublabel {
+    final trimmed = sublabel.trim();
+    if (trimmed.isEmpty) return '';
+    if (type.toUpperCase() == 'CONFIG' &&
+        (_configKeyLabels.containsKey(trimmed.toUpperCase()) ||
+            _rawKeyPattern.hasMatch(trimmed))) {
+      return '';
+    }
+    return trimmed;
+  }
+
   String get typeLabel {
     switch (type.toUpperCase()) {
       case 'CONFIG':
@@ -226,6 +314,47 @@ class AuditChangeLogItem {
     required this.target,
     required this.createdAt,
   });
+
+  static const Map<String, String> _fallbackActionLabels = {
+    'USER_CREATED': 'Tạo tài khoản người dùng',
+    'USER_PROFILE_UPDATED': 'Cập nhật hồ sơ tài khoản',
+    'USER_BLOCKED': 'Khóa tài khoản người dùng',
+    'USER_UNBLOCKED': 'Mở khóa tài khoản người dùng',
+    'USER_LOGIN_UNLOCKED': 'Mở khóa đăng nhập người dùng',
+    'USER_SESSIONS_REVOKED': 'Thu hồi phiên đăng nhập người dùng',
+    'USER_QR_REGENERATED': 'Cấp lại mã QR người dùng',
+    'ADMIN_OP_P2P': 'Chuyển tiền hộ người dùng',
+    'ADMIN_OP_TOPUP': 'Nạp tiền hộ người dùng',
+    'ADMIN_OP_WITHDRAW': 'Rút tiền hộ người dùng',
+    'MERCHANT_CREATED': 'Tạo đối tác Merchant',
+    'MERCHANT_BLOCKED': 'Khóa tài khoản Merchant',
+    'MERCHANT_UNBLOCKED': 'Mở khóa tài khoản Merchant',
+    'MERCHANT_CREDENTIALS_ISSUED': 'Cấp khóa tích hợp lần đầu',
+    'MERCHANT_CREDENTIALS_ROTATED': 'Đổi khóa tích hợp Merchant',
+    'MERCHANT_CREDENTIALS_REVOKED': 'Thu hồi khóa tích hợp Merchant',
+    'MERCHANT_CREDENTIALS_REISSUED': 'Cấp lại khóa tích hợp sau thu hồi',
+    'MERCHANT_FEE_CONFIG_UPDATED': 'Cập nhật biểu phí riêng Merchant',
+    'ADMIN_OP_REVERSAL': 'Hoàn tiền thanh toán Merchant',
+    'DISPUTE_OPENED': 'Mở hồ sơ tra soát giao dịch',
+    'DISPUTE_UPDATED': 'Cập nhật hồ sơ tra soát',
+    'DISPUTE_RESOLVED': 'Đóng hồ sơ tra soát',
+    'POSTPAID_WALLET_FROZEN': 'Khóa thủ công Ví trả sau',
+    'POSTPAID_WALLET_UNFROZEN': 'Mở khóa thủ công Ví trả sau',
+    'POSTPAID_LIMIT_ADJUSTED': 'Điều chỉnh hạn mức Ví trả sau',
+    'POSTPAID_UNLOCK_APPROVED': 'Duyệt yêu cầu mở khóa Ví trả sau',
+    'POSTPAID_UNLOCK_REJECTED': 'Từ chối yêu cầu mở khóa Ví trả sau',
+    'SYSTEM_CONFIG_UPDATED': 'Cập nhật cấu hình hệ thống',
+    'SYSTEM_FEE_CONFIG_UPDATED': 'Cập nhật biểu phí mặc định',
+  };
+
+  String get displayActionLabel {
+    final trimmed = actionLabel.trim();
+    final mappedFromLabel = _fallbackActionLabels[trimmed.toUpperCase()];
+    if (mappedFromLabel != null) return mappedFromLabel;
+    if (trimmed.isNotEmpty) return trimmed;
+    return _fallbackActionLabels[action.trim().toUpperCase()] ??
+        'Thao tác quản trị';
+  }
 
   factory AuditChangeLogItem.fromJson(Map<String, dynamic> json) {
     final admin = _asMap(json['admin']);

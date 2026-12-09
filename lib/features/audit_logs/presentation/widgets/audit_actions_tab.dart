@@ -152,7 +152,7 @@ class AuditActionsTab extends StatelessWidget {
           AppSearchInput(
             key: ValueKey('actions-search-$resetCounter'),
             width: 240,
-            hintText: 'Tìm mã đối tượng, route, Admin...',
+            hintText: 'Tìm mã đối tượng, đường dẫn, quản trị viên...',
             onChanged: onSearchChanged,
           ),
           SizedBox(
@@ -423,11 +423,17 @@ class AuditActionsTab extends StatelessWidget {
             ],
           ),
           Text(
-            item.targetId ?? '—',
-            style: AppTypography.monoCode(
-              color: AppColors.getTextSecondary(context),
-              fontSize: 11.5,
-            ),
+            item.displayTargetId ?? '—',
+            style:
+                (item.displayTargetId != null &&
+                    item.displayTargetId != item.targetId)
+                ? AppTypography.bodySmall(
+                    color: AppColors.getTextSecondary(context),
+                  ).copyWith(fontSize: 12)
+                : AppTypography.monoCode(
+                    color: AppColors.getTextSecondary(context),
+                    fontSize: 11.5,
+                  ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

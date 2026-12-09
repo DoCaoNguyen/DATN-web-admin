@@ -286,7 +286,7 @@ class AuditChangesTab extends StatelessWidget {
             ),
           ),
           Text(
-            item.actionLabel,
+            item.displayActionLabel,
             style: AppTypography.bodySmall(
               color: AppColors.getTextPrimary(context),
             ).copyWith(fontWeight: FontWeight.w600),
@@ -298,7 +298,7 @@ class AuditChangesTab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                item.target.label,
+                item.target.displayLabel,
                 style: AppTypography.bodySmall(
                   color: AppColors.getTextPrimary(context),
                 ).copyWith(fontWeight: FontWeight.w500),
@@ -306,8 +306,8 @@ class AuditChangesTab extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                item.target.sublabel.isNotEmpty
-                    ? '${item.target.typeLabel} • ${item.target.sublabel}'
+                item.target.displaySublabel.isNotEmpty
+                    ? '${item.target.typeLabel} • ${item.target.displaySublabel}'
                     : item.target.typeLabel,
                 style: AppTypography.labelSmall(
                   color: AppColors.getTextMuted(context),

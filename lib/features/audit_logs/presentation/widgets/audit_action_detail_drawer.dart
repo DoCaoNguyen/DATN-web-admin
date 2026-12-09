@@ -270,22 +270,22 @@ class _AuditActionDetailDrawerState extends State<AuditActionDetailDrawer> {
                             : null,
                       ),
                       _DetailRow(
-                        label: 'Mã đối tượng mục tiêu',
-                        value: _item.targetId ?? 'Không có',
-                        isMono: _item.targetId != null,
+                        label: 'Đối tượng mục tiêu',
+                        value: _item.displayTargetId ?? 'Không có',
+                        isMono:
+                            _item.targetId != null &&
+                            _item.displayTargetId == _item.targetId,
                         onCopy: _item.targetId != null
                             ? () => _copyText('mã đối tượng', _item.targetId!)
                             : null,
                       ),
                       _DetailRow(
-                        label: 'Phương thức HTTP',
-                        value: _item.method,
-                        isMono: true,
+                        label: 'Phương thức yêu cầu',
+                        value: _item.displayMethodLabel,
                       ),
                       _DetailRow(
-                        label: 'Mã phản hồi HTTP',
-                        value: '${_item.statusCode}',
-                        isMono: true,
+                        label: 'Kết quả phản hồi',
+                        value: _item.displayStatusCodeLabel,
                       ),
                       _DetailRow(
                         label: 'Đường dẫn chuẩn hóa',
